@@ -1,0 +1,330 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MushroomScan AI Camera</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #071c16;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+.container {
+  max-width: 650px;
+  margin: 30px auto;
+  background: #102c21;
+  border: 1px solid #28513d;
+  border-radius: 20px;
+  padding: 25px;
+}
+
+h1 {
+  color: #8ee6ac;
+}
+
+p {
+  color: #c2d9ca;
+  line-height: 1.7;
+}
+
+video, canvas, #preview {
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  border-radius: 15px;
+  background: black;
+  margin-top: 15px;
+}
+
+#preview {
+  display: none;
+}
+
+button {
+  border: none;
+  border-radius: 10px;
+  padding: 13px 18px;
+  margin: 6px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.green {
+  background: #72d99a;
+  color: #092418;
+}
+
+.gray {
+  background: #315642;
+  color: white;
+}
+
+.red {
+  background: #783d3d;
+  color: white;
+}
+
+#message {
+  color: #9df0bd;
+  margin-top: 15px;
+}
+
+.hidden {
+  display: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>🍄 MushroomScan AI</h1>
+
+  <h2>Real-time Mushroom Camera</h2>
+
+  <p>
+    เปิดกล้องเพื่อถ่ายภาพเห็ด
+    สำหรับนำไปศึกษาด้วยระบบ AI
+  </p>
+
+  <video id="video" autoplay muted playsinline></video>
+
+  <canvas id="canvas" class="hidden"></canvas>
+
+  <img id="preview" alt="ภาพเห็ดที่ถ่าย">
+
+  <div id="cameraButtons">
+    <button class="green" onclick="startCamera()">
+      📷 เปิดกล้อง
+    </button>
+
+    <button class="gray" onclick="switchCamera()">
+      🔄 สลับกล้อง
+    </button>
+
+    <button class="green" onclick="takePhoto()">
+      📸 ถ่ายภาพ
+    </button>
+
+    <button class="red" onclick="stopCamera()">
+      ปิดกล้อง
+    </button>
+  </div>
+
+  <div id="photoButtons" class="hidden">
+    <button class="green" onclick="retakePhoto()">
+      🔁 ถ่ายใหม่
+    </button>
+
+    <button class="gray" onclick="downloadPhoto()">
+      💾 บันทึกภาพ
+    </button>
+  </div>
+
+  <p id="message">
+    กดเปิดกล้องเพื่อเริ่มต้น
+  </p>
+
+</div>
+
+<script>
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const preview = document.getElementById("preview");
+const message = document.getElementById("message");
+
+let stream = null;
+let facingMode = "environment";
+let photoData = null;
+
+
+// เปิดกล้อง
+async function startCamera() {
+
+  try {
+
+    stopCamera();
+
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+
+      throw new Error("BROWSER_NOT_SUPPORTED");
+
+    }
+
+    stream = await navigator.mediaDevices.getUserMedia({
+
+      video: {
+        facingMode: { ideal: facingMode },
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      },
+
+      audio: false
+
+    });
+
+    video.srcObject = stream;
+
+    await video.play();
+
+    video.style.display = "block";
+    preview.style.display = "none";
+
+    document.getElementById("cameraButtons")
+      .classList.remove("hidden");
+
+    document.getElementById("photoButtons")
+      .classList.add("hidden");
+
+    message.textContent = "✓ เปิดกล้องสำเร็จ";
+
+  } catch (error) {
+
+    console.error(error);
+
+    const messages = {
+      NotAllowedError:
+        "กรุณาอนุญาตให้เว็บไซต์ใช้กล้อง",
+      NotFoundError:
+        "ไม่พบกล้องในอุปกรณ์",
+      NotReadableError:
+        "กล้องกำลังถูกใช้งานโดยโปรแกรมอื่น",
+      BROWSER_NOT_SUPPORTED:
+        "เบราว์เซอร์ไม่รองรับการเปิดกล้อง"
+    };
+
+    message.textContent =
+      messages[error.name] ||
+      "เปิดกล้องไม่สำเร็จ: " + error.message;
+
+  }
+
+}
+
+
+// สลับกล้องหน้าและหลัง
+async function switchCamera() {
+
+  facingMode =
+    facingMode === "environment"
+      ? "user"
+      : "environment";
+
+  await startCamera();
+
+}
+
+
+// ถ่ายภาพ
+function takePhoto() {
+
+  if (!stream || !video.videoWidth) {
+
+    message.textContent =
+      "กรุณาเปิดกล้องและรอให้ภาพพร้อมก่อน";
+
+    return;
+
+  }
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  const context = canvas.getContext("2d");
+
+  context.drawImage(
+    video,
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+
+  photoData = canvas.toDataURL("image/jpeg", 0.85);
+
+  preview.src = photoData;
+  preview.style.display = "block";
+
+  video.style.display = "none";
+
+  stopCamera();
+
+  document.getElementById("cameraButtons")
+    .classList.add("hidden");
+
+  document.getElementById("photoButtons")
+    .classList.remove("hidden");
+
+  message.textContent =
+    "✓ ถ่ายภาพสำเร็จแล้ว";
+
+}
+
+
+// ปิดกล้อง
+function stopCamera() {
+
+  if (stream) {
+
+    stream.getTracks().forEach(track => {
+      track.stop();
+    });
+
+    stream = null;
+
+  }
+
+  video.srcObject = null;
+
+}
+
+
+// ถ่ายใหม่
+async function retakePhoto() {
+
+  photoData = null;
+
+  preview.style.display = "none";
+
+  await startCamera();
+
+}
+
+
+// ดาวน์โหลดภาพ
+function downloadPhoto() {
+
+  if (!photoData) return;
+
+  const link = document.createElement("a");
+
+  link.href = photoData;
+  link.download = "mushroom-photo.jpg";
+
+  link.click();
+
+}
+
+
+// ปิดกล้องเมื่อออกจากหน้า
+window.addEventListener("pagehide", stopCamera);
+
+</script>
+
+</body>
+</html>
