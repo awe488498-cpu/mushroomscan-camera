@@ -1,4 +1,4 @@
-
+  
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -320,6 +320,9 @@ function downloadPhoto() {
 
 }
 
+<button onclick="uploadPhoto()">
+☁️ บันทึกภาพลงฐานข้อมูล
+</button>
 
 // ปิดกล้องเมื่อออกจากหน้า
 window.addEventListener("pagehide", stopCamera);
@@ -328,3 +331,57 @@ window.addEventListener("pagehide", stopCamera);
 
 </body>
 </html>
+
+const SCRIPT_URL = "6qamMp8OGOOBaTY1FG1MIS8HtCMVr-RSA_-OfYMZqUbQohAsNeaoJGtSZcAgw";
+
+function uploadPhoto() {
+
+  // ตรวจสอบว่ามีภาพแล้วหรือยัง
+  if (!photoData) {
+    alert("กรุณาถ่ายภาพเห็ดก่อน");
+    return;
+  }
+
+  // ตรวจสอบขนาดข้อมูลภาพ
+  if (photoData.length > 3 * 1024 * 1024) {
+    alert("ภาพมีขนาดใหญ่เกินไป กรุณาถ่ายใหม่");
+    return;
+  }
+
+  // สร้าง iframe สำหรับรับการส่งแบบฟอร์ม
+  let frame = document.getElementById("uploadFrame");
+
+  if (!frame) {
+    frame = document.createElement("iframe");
+    frame.name = "uploadFrame";
+    frame.id = "uploadFrame";
+    frame.style.display = "none";
+    document.body.appendChild(frame);
+  }
+
+  // สร้างแบบฟอร์มส่งภาพ
+  const form = document.createElement("form");
+
+  form.method = "POST";
+  form.action = SCRIPT_URL;
+  form.target = "uploadFrame";
+
+  // ใส่ข้อมูลภาพ
+  const input = document.createElement("input");
+
+  input.type = "hidden";
+  input.name = "imageData";
+  input.value = photoData;
+
+  form.appendChild(input);
+  document.body.appendChild(form);
+
+  // ส่งภาพไป Google Apps Script
+  form.submit();
+
+  alert(
+    "ส่งภาพแล้ว กรุณาตรวจสอบ Google Sheets และ Google Drive"
+  );
+
+  form.remove();
+}
